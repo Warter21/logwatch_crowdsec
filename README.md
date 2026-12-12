@@ -156,27 +156,6 @@ An alert can contain multiple decisions. The report counts alerts separately fro
 sudo rm -f /etc/logwatch/scripts/services/crowdsec   /etc/logwatch/conf/services/crowdsec.conf   /etc/logwatch/conf/services/crowdsec.conf.new
 ```
 
-## Changes in 1.3
-
-- **New sections** that were missing compared to the dashboard: *Most active ASNs*, *Top CVEs* and *Top probing targets*, each with its own switch (`$show_asn`, `$show_cves`, `$show_probing`).
-
-## Changes in 1.2
-
-- **Every section can be switched off** in `/etc/logwatch/conf/services/crowdsec.conf` (see "Choose what the report shows"). Work for hidden sections is skipped.
-- The options (`report_top`, `check_update`, `cscli`, `hub_index`) can be set in that conf file too, not only as environment variables.
-- The installer no longer overwrites a service conf you edited; it writes `crowdsec.conf.new` instead.
-
-## Changes in 1.1
-
-- **All alerts are counted.** `cscli alerts list` shows only 50 alerts unless told otherwise, so busy days were under-reported. The script now asks for all of them (`-l 0`).
-- **Service and country sections work.** The country is in `source.cn` (not `country`), and `meta` is a list of key/value objects, with the service stored in the alert events. Both sections were always empty before.
-- **The section no longer disappears.** The service is not tied to a logfile group any more (`LogFile = NONE`). With 1.0 Logwatch silently dropped the whole CrowdSec section whenever `/var/log/crowdsec.log` was missing or had no lines for the report day.
-- **Version block** with new-release and hub-update notice.
-- Day boundaries use real local midnights, so the days around a DST change (23 h / 25 h) are correct.
-- Timeouts for every `cscli` call, no slow reverse DNS lookup for the host name, invalid `CROWDSEC_REPORT_TOP` falls back to the default, nanosecond and offset timestamps are parsed robustly.
-- The "Unique targets" and "Top target IPs/ranges" labels now say sources, because they list the attacking addresses.
-- The installer works from any directory and checks for Python 3.
-
 ## Design note
 
 This is a custom local service, not an official CrowdSec or Logwatch plugin. It uses the supported `cscli` JSON output instead of parsing the human-readable CrowdSec log.
