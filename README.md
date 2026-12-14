@@ -73,7 +73,7 @@ Notes:
 
 - Switches only hide things. The sections *Alerts by service*, *Source countries*, *Most active ASNs*, *Top CVEs*, *Top probing targets* and *Range decisions* are also left out automatically when there is nothing to show, for example when no alert carries a service, or when no range decision exists.
 - Work that is not needed is skipped: with `$show_versions = 0` there is no version or hub query and no network lookup, and with all alert sections off `cscli alerts list` is not even called, so you can have a pure version watcher report.
-- When there are no alerts for the day, the line "No CrowdSec alerts were recorded for this reporting period." is printed even if the summary is hidden.
+- When there are no non-blocklist alerts for the day, the line "No non-blocklist CrowdSec alerts were recorded for this reporting period." is printed even if the summary is hidden.
 - A switch can be overridden for a single run with an environment variable, which wins over the conf file: `sudo CROWDSEC_SHOW_COUNTRIES=1 logwatch --service crowdsec ...`
 
 ## What the ASN, CVE and probing sections show
