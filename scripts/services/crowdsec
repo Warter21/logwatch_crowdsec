@@ -201,6 +201,37 @@ def decisions(a):
     return value if isinstance(value, list) else []
 
 
+# Imported blocklists are preventive decisions, not observed attacks. Older
+# imports can have no alert-level origin but carry the generated scenario
+# "import <filename>: <count> IPs" and/or a decision-level origin.
+BLOCKLIST_ORIGINS = {"cscli-import", "capi", "lists"}
+
+
+def is_blocklist_record(record):
+    if not isinstance(record, dict):
+        return False
+    origin = str(first(record, "origin", default="")).strip().lower()
+    if origin in BLOCKLIST_ORIGINS:
+        return True
+    for field in ("scenario", "reason", "scenario_name"):
+        if re.match(r"^import\s+", str(record.get(field) or "").strip(), re.I):
+            return True
+    return False
+
+
+def filter_alert(a):
+    """Drop blocklist alerts and remove blocklist decisions from mixed alerts."""
+    if not isinstance(a, dict) or is_blocklist_record(a):
+        return None
+    original = decisions(a)
+    kept = [d for d in original if not is_blocklist_record(d)]
+    if original and not kept:
+        return None
+    if len(kept) != len(original):
+        a = dict(a, decisions=kept)
+    return a
+
+
 def meta_values(meta, key):
     """cscli meta is a list of {"key": ..., "value": ...} objects."""
     if isinstance(meta, dict):                     # tolerate a plain mapping
@@ -372,7 +403,8 @@ def collect_alerts(start, end):
                              timeout=180))
     selected = []
     for a in alerts:
-        if not isinstance(a, dict):
+        a = filter_alert(a)
+        if a is None:
             continue
         when = alert_time(a)
         if when and start <= when < end:
@@ -393,6 +425,8 @@ def ranked(title, counter, width=None):
 
 def alert_blocks(selected):
     """The enabled alert sections, one list of lines per section."""
+    # Also protect direct callers of the report builder.
+    selected = [a for a in map(filter_alert, selected) if a is not None]
     scenarios = collections.Counter()
     services = collections.Counter()
     attackers = collections.Counter()
@@ -474,7 +508,7 @@ def alert_blocks(selected):
         blocks.append(lines)
 
     if not selected:
-        blocks.append(["No CrowdSec alerts were recorded for this reporting period."])
+        blocks.append(["No non-blocklist CrowdSec alerts were recorded for this reporting period."])
 
     return blocks
 
